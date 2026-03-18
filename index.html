@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBFUSOR - Secure Code Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #1c2128;
+            --accent: #00f0ff;
+            --accent-hover: #00d4e6;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --border: #30363d;
+            --success: #3fb950;
+            --error: #f85149;
+            --warning: #d29922;
+            --terminal-bg: #0d1117;
+            --terminal-text: #c9d1d9;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.6;
+        }
+
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .logo::before {
+            content: "🔒";
+            font-size: 1.75rem;
+        }
+
+        .api-config {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .api-input {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            min-width: 200px;
+            transition: all 0.2s;
+        }
+
+        .api-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.1);
+        }
+
+        .btn-sm {
+            background: var(--accent);
+            color: var(--bg-primary);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+        }
+
+        .btn-sm:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-sm:active {
+            transform: translateY(0);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-indicator.online {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .status-indicator.offline {
+            background: var(--error);
+        }
+
+        .container {
+            flex: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+            top: 1px;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-input-display {
+            background: var(--bg-tertiary);
+            border: 2px dashed var(--border);
+            border-radius: 6px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+        }
+
+        .file-input-display:hover {
+            border-color: var(--accent);
+            background: var(--bg-primary);
+        }
+
+        .file-input-display.has-file {
+            border-color: var(--success);
+            background: rgba(63, 185, 80, 0.1);
+            color: var(--success);
+        }
+
+        .text-input, .password-input {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .text-input:focus, .password-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg-primary);
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 240, 255, 0.3);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary.loading {
+            position: relative;
+            color: transparent;
+        }
+
+        .btn-primary.loading::after {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 2px solid var(--bg-primary);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .console {
+            background: var(--terminal-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: 'Courier New', 'Consolas', 'Monaco', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: var(--terminal-text);
+            min-height: 200px;
+        }
+
+        .console::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .console::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        .console::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .console::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        .console-line {
+            margin-bottom: 0.25rem;
+        }
+
+        .console-line.success {
+            color: var(--success);
+        }
+
+        .console-line.error {
+            color: var(--error);
+        }
+
+        .console-line.info {
+            color: var(--accent);
+        }
+        
+        .console-line.user {
+            color: var(--text-secondary);
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            border-left: 4px solid;
+        }
+
+        .alert.success {
+            background: rgba(63, 185, 80, 0.1);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .alert.error {
+            background: rgba(248, 81, 73, 0.1);
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .alert.info {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .tab {
+                padding: 0.75rem 1rem;
+                white-space: nowrap;
+            }
+
+            .api-config {
+                width: 100%;
+            }
+
+            .api-input {
+                flex: 1;
+                min-width: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo {
+                font-size: 1.25rem;
+            }
+
+            .card {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">OBFUSOR</div>
+        <div class="api-config">
+            <span class="status-indicator" id="statusIndicator"></span>
+            <input type="text" class="api-input" id="apiUrl" placeholder="Backend URL (e.g., http://192.168.1.10:8080)">
+            <button class="btn-sm" onclick="updateApiUrl()">Connect</button>
+            <button class="btn-sm" onclick="autoDetectApi()">Auto Detect</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('encrypt')">🔐 Encrypt</button>
+            <button class="tab" onclick="switchTab('decrypt')">▶️ Decrypt & Execute</button>
+        </div>
+
+        <!-- Encrypt Tab -->
+        <div id="encryptTab" class="tab-content active">
+            <div class="card">
+                <h2 style="margin-bottom: 1.5rem; color: var(--accent);">Encrypt Source File</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">Source File (.java or .py)</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="encryptFile" class="file-input" accept=".java,.py" onchange="handleFileSelect('encrypt')">
+                        <div class="file-input-display" id="encryptFileDisplay" onclick="document.getElementById('encryptFile').click()">
+                            Click to select or drag & drop a file
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="password-input" id="encryptPassword" placeholder="Enter encryption password (min 4 characters)">
+                </div>
+
+                <button class="btn-primary" id="encryptBtn" onclick="encryptFile()">Encrypt & Download</button>
+            </div>
+        </div>
+
+        <!-- Decrypt & Execute Tab -->
+        <div id="decryptTab" class="tab-content">
+            <div class="card">
+                <h2 style="margin-bottom: 1.5rem; color: var(--accent);">Decrypt & Execute</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">Encrypted File (.obf)</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="decryptFile" class="file-input" accept=".obf" onchange="handleFileSelect('decrypt')">
+                        <div class="file-input-display" id="decryptFileDisplay" onclick="document.getElementById('decryptFile').click()">
+                            Click to select or drag & drop an encrypted file
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="password-input" id="decryptPassword" placeholder="Enter decryption password">
+                </div>
+
+                <button class="btn-primary" id="decryptBtn" onclick="decryptAndExecute()">Decrypt & Execute</button>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 1rem; color: var(--accent);">Execution Console</h3>
+                <div class="console" id="console"></div>
+                <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                    <input type="text" class="text-input" id="consoleInput" placeholder="Type input here and press Enter..." 
+                           style="flex: 1;" onkeypress="handleConsoleInput(event)">
+                    <button class="btn-sm" onclick="sendConsoleInput()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let apiBaseUrl = localStorage.getItem('obfusor_api_url') || '';
+        let apiToken = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlInput = document.getElementById('apiUrl');
+            if (apiBaseUrl) {
+                urlInput.value = apiBaseUrl;
+            } else {
+                autoDetectApi();
+            }
+            checkHealth();
+        });
+
+        // Auto-detect API URL
+        async function autoDetectApi() {
+            const protocols = ['http://', 'https://'];
+            const ports = [8080, 8081, 3000];
+            const hostnames = ['localhost', window.location.hostname];
+            
+            // Try to get local IP from WebRTC (if available)
+            try {
+                const pc = new RTCPeerConnection({iceServers: []});
+                pc.createDataChannel('');
+                pc.createOffer().then(offer => pc.setLocalDescription(offer));
+                pc.onicecandidate = (e) => {
+                    if (e.candidate) {
+                        const candidate = e.candidate.candidate;
+                        const match = candidate.match(/(\d+\.\d+\.\d+\.\d+)/);
+                        if (match) {
+                            hostnames.push(match[1]);
+                        }
+                    }
+                };
+            } catch (e) {}
+
+            for (const hostname of hostnames) {
+                for (const port of ports) {
+                    for (const protocol of protocols) {
+                        const url = `${protocol}${hostname}:${port}`;
+                        if (await checkUrl(url)) {
+                            document.getElementById('apiUrl').value = url;
+                            updateApiUrl();
+                            return;
+                        }
+                    }
+                }
+            }
+            
+            log('Could not auto-detect backend. Please enter URL manually.', 'error');
+        }
+
+        async function checkUrl(url) {
+            try {
+                const response = await fetch(`${url}/api/health`, { method: 'GET', timeout: 2000 });
+                return response.ok;
+            } catch {
+                return false;
+            }
+        }
+
+        // Update API URL
+        function updateApiUrl() {
+            const url = document.getElementById('apiUrl').value.trim();
+            if (!url) {
+                log('Please enter a valid backend URL', 'error');
+                return;
+            }
+            apiBaseUrl = url.replace(/\/$/, '');
+            localStorage.setItem('obfusor_api_url', apiBaseUrl);
+            checkHealth();
+        }
+
+        // Check backend health
+        async function checkHealth() {
+            const indicator = document.getElementById('statusIndicator');
+            if (!apiBaseUrl) {
+                indicator.className = 'status-indicator offline';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/health`);
+                if (response.ok) {
+                    indicator.className = 'status-indicator online';
+                    // Get API token
+                    const tokenResponse = await fetch(`${apiBaseUrl}/api/token`);
+                    if (tokenResponse.ok) {
+                        const data = await tokenResponse.json();
+                        apiToken = data.token;
+                    }
+                } else {
+                    indicator.className = 'status-indicator offline';
+                }
+            } catch (e) {
+                indicator.className = 'status-indicator offline';
+            }
+        }
+
+        // Switch tabs
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+
+        // Handle file selection
+        function handleFileSelect(type) {
+            const input = document.getElementById(type + 'File');
+            const display = document.getElementById(type + 'FileDisplay');
+            const file = input.files[0];
+            
+            if (file) {
+                display.textContent = `✓ ${file.name} (${formatFileSize(file.size)})`;
+                display.classList.add('has-file');
+            } else {
+                display.textContent = type === 'encrypt' 
+                    ? 'Click to select or drag & drop a file'
+                    : 'Click to select or drag & drop an encrypted file';
+                display.classList.remove('has-file');
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // Log to console
+        function log(message, type = 'info') {
+            const console = document.getElementById('console');
+            const line = document.createElement('div');
+            line.className = `console-line ${type}`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            console.appendChild(line);
+            console.scrollTop = console.scrollHeight;
+        }
+
+        // Encrypt file
+        async function encryptFile() {
+            const fileInput = document.getElementById('encryptFile');
+            const password = document.getElementById('encryptPassword').value;
+            const btn = document.getElementById('encryptBtn');
+
+            if (!fileInput.files[0]) {
+                alert('Please select a file to encrypt');
+                return;
+            }
+
+            if (password.length < 4) {
+                alert('Password must be at least 4 characters');
+                return;
+            }
+
+            if (!apiBaseUrl || !apiToken) {
+                alert('Please connect to backend first');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.classList.add('loading');
+
+            try {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = async (e) => {
+                    const arrayBuffer = e.target.result;
+                    const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+
+                    const response = await fetch(`${apiBaseUrl}/api/encrypt`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-API-Token': apiToken
+                        },
+                        body: JSON.stringify({
+                            content: base64,
+                            filename: file.name,
+                            password: password
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.status === 'success') {
+                        // Download encrypted file
+                        const blob = new Blob([Uint8Array.from(atob(data.result), c => c.charCodeAt(0))]);
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = data.filename;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        
+                        alert('✓ File encrypted and downloaded successfully!');
+                    } else {
+                        alert('Encryption failed: ' + (data.error || 'Unknown error'));
+                    }
+                };
+
+                reader.readAsArrayBuffer(file);
+            } catch (e) {
+                alert('Error: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('loading');
+            }
+        }
+
+        let currentSessionId = null;
+        let outputPollInterval = null;
+
+        // Decrypt and execute (interactive mode)
+        async function decryptAndExecute() {
+            const fileInput = document.getElementById('decryptFile');
+            const password = document.getElementById('decryptPassword').value;
+            const btn = document.getElementById('decryptBtn');
+            const consoleInput = document.getElementById('consoleInput');
+
+            if (!fileInput.files[0]) {
+                alert('Please select an encrypted file');
+                return;
+            }
+
+            if (!password) {
+                alert('Please enter the decryption password');
+                return;
+            }
+
+            if (!apiBaseUrl || !apiToken) {
+                alert('Please connect to backend first');
+                return;
+            }
+
+            // Stop any existing session
+            if (currentSessionId) {
+                stopCurrentSession();
+            }
+
+            btn.disabled = true;
+            btn.classList.add('loading');
+            consoleInput.disabled = true;
+            log('Decrypting and starting interactive execution...', 'info');
+
+            try {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = async (e) => {
+                    const arrayBuffer = e.target.result;
+                    const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+
+                    // Start interactive execution
+                    const response = await fetch(`${apiBaseUrl}/api/decrypt-exec-interactive`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-API-Token': apiToken
+                        },
+                        body: JSON.stringify({
+                            encryptedData: base64,
+                            password: password,
+                            mode: 'web'
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.status === 'success') {
+                        currentSessionId = data.sessionId;
+                        
+                        if (data.terminalMode) {
+                            // Terminal window mode - program runs in local terminal
+                            consoleInput.disabled = true;
+                            log('✓ Terminal window opened on server machine!', 'success');
+                            log('→ The program is running in a new terminal window.', 'info');
+                            log('→ You can interact with it directly in that terminal.', 'info');
+                            log('→ Close the terminal window when done.', 'info');
+                            btn.disabled = false;
+                            btn.classList.remove('loading');
+                        } else {
+                            // Web console mode - program runs with IO redirection
+                            consoleInput.disabled = false;
+                            consoleInput.focus();
+                            log('✓ Interactive execution started. You can now type input below.', 'success');
+                            
+                            // Start polling for output
+                            startOutputPolling();
+                        }
+                    } else {
+                        log('✗ Execution failed: ' + (data.error || 'Unknown error'), 'error');
+                        btn.disabled = false;
+                        btn.classList.remove('loading');
+                        consoleInput.disabled = false;
+                    }
+                };
+
+                reader.readAsArrayBuffer(file);
+            } catch (e) {
+                log('✗ Error: ' + e.message, 'error');
+                btn.disabled = false;
+                btn.classList.remove('loading');
+                consoleInput.disabled = false;
+            }
+        }
+
+        // Start polling for process output
+        function startOutputPolling() {
+            if (outputPollInterval) {
+                clearInterval(outputPollInterval);
+            }
+            
+            outputPollInterval = setInterval(async () => {
+                if (!currentSessionId) return;
+                
+                try {
+                    // Get output first to avoid losing final buffer
+                    const outputResponse = await fetch(
+                        `${apiBaseUrl}/api/process/output?sessionId=${encodeURIComponent(currentSessionId)}`,
+                        { headers: { 'X-API-Token': apiToken } }
+                    );
+                    
+                    if (outputResponse.ok) {
+                        const outputData = await outputResponse.json();
+                        if (outputData.output && outputData.output.trim()) {
+                            const lines = outputData.output.split('\n');
+                            lines.forEach(line => {
+                                if (line.trim() || line === '') {
+                                    log(line, 'info');
+                                }
+                            });
+                        }
+                    }
+                    
+                    // Then check if process is alive; if not, flush once more and stop
+                    const statusResponse = await fetch(
+                        `${apiBaseUrl}/api/process/status?sessionId=${encodeURIComponent(currentSessionId)}`,
+                        { headers: { 'X-API-Token': apiToken } }
+                    );
+                    if (statusResponse.ok) {
+                        const statusData = await statusResponse.json();
+                        if (!statusData.alive) {
+                            // One last attempt to drain remaining output
+                            try {
+                                const finalOutResp = await fetch(
+                                    `${apiBaseUrl}/api/process/output?sessionId=${encodeURIComponent(currentSessionId)}`,
+                                    { headers: { 'X-API-Token': apiToken } }
+                                );
+                                if (finalOutResp.ok) {
+                                    const finalData = await finalOutResp.json();
+                                    if (finalData.output && finalData.output.trim()) {
+                                        const lines = finalData.output.split('\n');
+                                        lines.forEach(line => log(line, 'info'));
+                                    }
+                                }
+                            } catch {}
+                            stopCurrentSession();
+                            log('Process finished.', 'info');
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    // Ignore polling errors
+                }
+            }, 500); // Poll every 500ms
+        }
+
+        // Stop current session
+        function stopCurrentSession() {
+            if (currentSessionId) {
+                fetch(`${apiBaseUrl}/api/process/stop`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Token': apiToken
+                    },
+                    body: JSON.stringify({ sessionId: currentSessionId })
+                }).catch(() => {});
+                currentSessionId = null;
+            }
+            
+            if (outputPollInterval) {
+                clearInterval(outputPollInterval);
+                outputPollInterval = null;
+            }
+            
+            document.getElementById('decryptBtn').disabled = false;
+            document.getElementById('decryptBtn').classList.remove('loading');
+            document.getElementById('consoleInput').disabled = false;
+        }
+
+        // Handle console input
+        function handleConsoleInput(event) {
+            if (event.key === 'Enter') {
+                sendConsoleInput();
+            }
+        }
+
+        async function sendConsoleInput() {
+            const input = document.getElementById('consoleInput');
+            const text = input.value.trim();
+            
+            if (!text || !currentSessionId) return;
+            
+            input.value = '';
+            log(`> ${text}`, 'user');
+            
+            try {
+                await fetch(`${apiBaseUrl}/api/process/input`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Token': apiToken
+                    },
+                    body: JSON.stringify({
+                        sessionId: currentSessionId,
+                        input: text
+                    })
+                });
+            } catch (e) {
+                log('✗ Error sending input: ' + e.message, 'error');
+            }
+        }
+
+        // Drag and drop
+        ['encryptFileDisplay', 'decryptFileDisplay'].forEach(id => {
+            const el = document.getElementById(id);
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                el.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            el.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                const inputId = id.replace('Display', '');
+                const input = document.getElementById(inputId);
+                input.files = files;
+                handleFileSelect(inputId.replace('File', ''));
+            });
+        });
+
+        // Periodic health check
+        setInterval(checkHealth, 30000);
+    </script>
+</body>
+</html>
+
